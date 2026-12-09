@@ -1,0 +1,294 @@
+#!/bin/bash
+# Title: 		Lan-SuH (Lan-Summary of Hosts)
+# Description: 	Retrieving the networkdata of the Lan summary of hosts
+# Author: 		974sei
+# Version: 		v1.0.0
+# Categorie: 	recon
+
+
+###################
+# notes
+###################
+# --
+
+
+###################
+# settings
+###################
+LED SETUP
+IP_ADDRESS="192.168.0.1"
+
+
+###################
+# log settings
+###################
+LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+LOG "IP-Adress:" 
+LOG "$IP_ADDRESS"  
+
+
+###################
+# option function
+###################
+set_ip_address(){
+	IP_ADDRESS="$(IP_PICKER "Set IP-Address" "192.168.0.1")"
+}
+
+go_back(){
+	LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+	LOG "IP-Adress:" 
+	LOG "$IP_ADDRESS"  
+	ALERT "IP-Adress: \n$IP_ADDRESS" -1 
+	sleep 1
+	SELECT_MENU main_menu
+}
+
+
+
+###################
+# main function
+###################
+main_function_one(){
+	LED ATTACK
+	CREATE_SPINNER "Testing"
+	sleep 1
+	LOOT="/root/loot/shark-net_$(date +%y%m%d_%H%M%S).txt"
+	sleep 1
+	SHARK_IP=$(ip -4 addr show eth0 2>/dev/null | awk '/inet / {print $2}' | cut -d/ -f1)
+	sleep 1
+	SHARK_MAC=$(ip link show eth0 | awk '/link\/ether/ {print $2}')
+	sleep 1
+	SHARK_MAC=${SHARK_MAC:-unknown}
+	sleep 1
+	SHARK_HOSTNAME=$(cat /proc/sys/kernel/hostname)
+	sleep 1
+	SHARK_HOSTNAME=${SHARK_HOSTNAME:-unknown}
+	sleep 1
+	if [ -n "$SHARK_IP" ]; then
+		echo "SHARK_Ip: $SHARK_IP" > "$LOOT"
+		echo "SHARK_Mac: $SHARK_MAC" >> "$LOOT"
+		echo "SHARK_Hostname: $SHARK_HOSTNAME" >> "$LOOT"
+		STOP_SPINNER
+		sleep 1
+		LED FINISH 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning OK"
+		LOG "$SHARK_IP"
+		LOG "$SHARK_MAC"
+		LOG "$SHARK_HOSTNAME"
+		sleep 0.5
+		ALERT "Scanning OK" 10
+	else 
+		echo "Scanning FAIL" > "$LOOT"
+		STOP_SPINNER
+		sleep 1
+		sleep 1
+		LED FAIL 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning FAIL"
+		sleep 0.5
+		ALERT "Scanning FAIL" 10
+	fi
+	sleep 1
+	LED SETUP
+	sleep 1
+	SELECT_MENU main_menu
+}
+
+
+###################
+main_function_two(){
+	LED ATTACK
+	sleep 1
+	CREATE_SPINNER "Starting DHCP"
+	NETMODE DHCP_CLIENT
+	sleep 1
+	STOP_SPINNER
+	CREATE_SPINNER "Wait for Link"
+	WAIT_FOR_LINK
+	sleep 1
+	STOP_SPINNER
+	CREATE_SPINNER "Wait for IP"
+	WAIT_FOR_IP
+	sleep 1
+	STOP_SPINNER
+	sleep 1
+	CREATE_SPINNER "Testing"
+	ENABLE_NTP
+	LOOT="/root/loot/station-net_$(date +%y%m%d_%H%M%S).txt"
+	STATION_IP=$IP_ADDRESS
+	STATION_MAC=$(ip neigh show $IP_ADDRESS5 | awk '{print $5}')
+	STATION_MAC=${STATION_MAC:-unknown}
+	STATION_HOSTNAME=$(avahi-resolve-address $IP_ADDRESS 2>/dev/null | awk '{print $2}')
+	STATION_HOSTNAME=${STATION_HOSTNAME:-unknown}
+	STATION_OS=$(nmap -O $IP_ADDRESS)
+	if [ -n "$STATION_OS" ]; then
+		echo "STATION_Ip: $STATION_IP" > "$LOOT"
+		echo "STATION_Mac: $STATION_MAC" >> "$LOOT"
+		echo "STATION_Hostname: $STATION_HOSTNAME" >> "$LOOT"
+		echo "STATION_OS: $STATION_OS" >> "$LOOT"
+		STOP_SPINNER
+		sleep 1
+		LED FINISH 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning OK"
+		LOG "$STATION_IP"
+		LOG "$STATION_MAC"
+		LOG "$STATION_HOSTNAME"
+		LOG "OS scanning OK!"
+		sleep 0.5
+		ALERT "Scanning OK" 10
+	else
+		echo "Scanning FAIL" > "$LOOT"
+		STOP_SPINNER
+		sleep 1
+		LED FAIL 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning FAIL"
+		sleep 0.5
+		ALERT "Scanning FAIL" 10
+	fi
+	sleep 1
+	LED SETUP
+	sleep 1
+	SELECT_MENU main_menu
+}
+
+###################
+main_function_three(){
+	LED ATTACK
+	resp="$(CONFIRMATION_DIALOG "Warning-DHCP conflict risk!" "Confirm")"
+	if [ "$resp" = "Confirm"  ]; then
+		LOG "User confirm Warning"
+	else
+		SELECT_MENU main_menu
+	fi
+	CREATE_SPINNER "Starting DHCP"
+		NETMODE DHCP_SERVER
+	sleep 1
+	STOP_SPINNER
+	CREATE_SPINNER "Wait for Link"
+	WAIT_FOR_LINK
+	sleep 1
+	STOP_SPINNER
+	WAIT_FOR_CLIENT
+	CREATE_SPINNER "Testing"
+	ENABLE_NTP
+	LOOT="/root/loot/client-net_$(date +%y%m%d_%H%M%S).txt"
+	CLIENT_OS=$(nmap -O $CLIENT_IP)
+	if [ -n "$CLIENT_OS" ]; then
+		echo "CLIENT_IP: $CLIENT_IP" > "$LOOT"
+		echo "CLIENT_Mac: $CLIENT_MAC" >> "$LOOT"
+		echo "CLIENT_Hostname: $CLIENT_HOSTNAME" >> "$LOOT"
+		echo "CLIENT_OS: $CLIENT_OS" >> "$LOOT"
+		STOP_SPINNER
+		sleep 2
+		LED FINISH 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning OK"
+		LOG "$CLIENT_IP"
+		LOG "$CLIENT_MAC"
+		LOG "$CLIENT_HOSTNAME"
+		LOG "OS scanning OK"
+		sleep 0.5
+		ALERT "Scanning OK" 10
+	else
+		echo "Scanning FAIL" > "$LOOT"
+		STOP_SPINNER
+		sleep 2
+		LED FAIL 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "Scanning FAIL"
+		sleep 0.5
+		ALERT "Scanning FAIL" 10
+	fi
+	sleep 1
+	LED SETUP
+	CREATE_SPINNER "Starting DHCP"
+	NETMODE DHCP_CLIENT
+	sleep 1
+	STOP_SPINNER
+	sleep 1
+	SELECT_MENU main_menu
+}
+
+
+###################
+# payload info
+###################
+info_show(){
+	sleep 1
+	ALERT "Press ↑,← or ↓ for next page." -1 false
+	ALERT "Info: \nLan-SuH" -1 false
+	ALERT "The payload retrieves the network data. " -1 false
+	ALERT "You can retrieve data from:." -1 false
+	ALERT "the Shark ><>" -1 false
+	ALERT "a ip ▣" -1 false
+	ALERT "or station ◉" -1 false
+    ALERT "↑←↓ to Exit" -1 false
+	SELECT_MENU main_menu
+}
+
+
+
+
+###################
+# exit function
+###################
+exit_function(){
+	LED SETUP
+	sleep 1
+	EXIT_MENU
+}
+
+
+
+###################
+# main menu
+###################
+ADD_MENU_ITEM "Scan-shark" "main_function_one"
+ADD_MENU_ITEM "Scan-station" "main_function_two"
+ADD_MENU_ITEM "Scan-client" "main_function_three"
+ADD_MENU_ITEM "Settings" "menu_options"
+ADD_MENU_ITEM "Info" "info_show"
+ADD_MENU_ITEM "Quit" "exit_function"
+
+
+
+###################
+# submenu 
+###################
+ADD_SUBMENU_ITEM "menu_options" "Set IP Address" "set_ip_address"
+ADD_SUBMENU_ITEM "menu_options" "Confirm" "go_back"
+
+
+
+###################
+# start display
+###################
+setup_payload
+initialize_menu
+ALERT "\n ><))°< \n by sei \n\n v1.0_recon" 20
+START_MENU
+
+
+
+###################
+# start payload
+###################
+START_MENU
+
+
+###################
+# Symbols
+###################
+#	↑
+#	← 
+#	↓
+#	><>		(Shark)
+#	▣		(Station)
+#	◉		(Acces Point)
+
+
+
+
