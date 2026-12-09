@@ -1,9 +1,9 @@
 # Lin-Ping
 - Title: 		Readme
-- Payload::		Lin-Ping
-- Description: 	performing a linux ping test
+- Payload::		Lin-Ping (Linux-Ping)
+- Description: 	Interactive network connectivity test
 - Author: 		974sei
-- Version: 		v1.0
+- Version: 		v1.0.0
 - Category: 	recon
 
 ---
@@ -55,4 +55,10 @@
 ## Notes
 - A failed ping does not necessariy indicate that the target is offline, as ICMP request may be blocked by a firewall.
 
+---
 
+## Changelog
+### v1.0.0
+- Initial release.
+- Standardized version numbering.
+- Added changelog.

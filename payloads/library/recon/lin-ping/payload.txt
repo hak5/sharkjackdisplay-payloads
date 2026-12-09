@@ -1,8 +1,8 @@
 #!/bin/bash
 # Title: 		Lin-Ping (Linux-Ping)
-# Description: 	performing a linux ping test
+# Description: 	Interactive network connectivity test
 # Author: 		974sei
-# Version: 		v1.0
+# Version: 		v1.0.0
 # Categorie: 	recon
 
 
