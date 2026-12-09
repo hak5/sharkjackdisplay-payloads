@@ -1,0 +1,163 @@
+#!/bin/bash
+# Title: 		Lin-Ping (Linux-Ping)
+# Description: 	Interactive network connectivity test
+# Author: 		974sei
+# Version: 		v1.0.0
+# Categorie: 	recon
+
+
+
+###################
+# notes
+###################
+# -
+
+
+###################
+# settings
+###################
+LED SETUP
+IP_ADDRESS="192.168.0.1"
+COUNT="10"
+TIMEOUT="2"
+INTERVALL="2"
+
+###################
+# log settings
+###################
+LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+LOG "IP-Adress:" 
+LOG "$IP_ADDRESS"  
+LOG "c: $COUNT"
+LOG "W: $TIMEOUT"
+LOG "i: $INTERVALL"
+
+
+###################
+# option function
+###################
+set_ip_address(){
+	IP_ADDRESS="$(IP_PICKER "Set IP-Address" "192.168.0.1")"
+}
+
+set_count(){
+	COUNT="$(TEXT_PICKER "Set Count" "10" "0123456789")"
+}
+
+set_timeout(){
+	TIMEOUT="$(TEXT_PICKER "Set Timeout" "2" "0123456789")"
+}
+
+set_intervall(){
+	INTERVALL="$(TEXT_PICKER "Set Intervall" "2" "0123456789")"
+}
+
+go_back(){
+	LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+	LOG "IP-Adress:" 
+	LOG "$IP_ADDRESS"  
+	LOG "c: $COUNT"
+	LOG "W: $TIMEOUT"
+	LOG "i: $INTERVALL"
+	ALERT "IP-Adress: \n$IP_ADDRESS \nc: $COUNT \nW: $TIMEOUT \ni: $INTERVALL" -1 false 
+	SELECT_MENU main_menu
+}
+
+
+
+###################
+# main function
+###################
+main_function_one(){
+	LED ATTACK
+	CREATE_SPINNER "Starting DHCP"
+		NETMODE DHCP_CLIENT
+	STOP_SPINNER
+	CREATE_SPINNER "Wait for Link"
+	WAIT_FOR_LINK
+	STOP_SPINNER
+	CREATE_SPINNER "Wait for IP"
+	WAIT_FOR_IP
+	STOP_SPINNER
+	CREATE_SPINNER "Testing"
+	ENABLE_NTP
+	LOOT="/root/loot/ping_$(date +%y%m%d_%H%M%S).txt"
+	if ping -c "$COUNT" -W "$TIMEOUT" -i "$INTERVALL" "$IP_ADDRESS" > "$LOOT" 2>&1
+	then
+		STOP_SPINNER
+		LED FINISH 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "PING OK"
+		ALERT "PING OK" 10
+	else 
+		echo "Ping FAIL" > "$LOOT"
+		STOP_SPINNER
+		LED FAIL 
+		LOG "▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀"
+		LOG "PING FAIL"
+		ALERT "PING FAIl" 10
+	fi
+	sleep 1
+	SELECT_MENU main_menu
+}
+
+
+###################
+# payload info
+###################
+info_show(){
+	sleep 1
+	ALERT "Press ↑,← or ↓ for next page." -1 false
+	ALERT "Info: \nPing-Test" -1 false
+	ALERT "The ping test apply a linux ping-test." -1 false
+	ALERT "You can set the number of package and the time of run." -1 false
+    ALERT "↑←↓ to Exit" -1 false
+	SELECT_MENU main_menu
+}
+
+
+
+###################
+# exit function
+###################
+exit_function(){
+	EXIT_MENU
+}
+
+
+
+###################
+# main menu
+###################
+ADD_MENU_ITEM "Run" "main_function_one"
+ADD_MENU_ITEM "Settings" "menu_options"
+ADD_MENU_ITEM "Info" "info_show"
+ADD_MENU_ITEM "Quit" "exit_function"
+
+
+
+###################
+# submenu 
+###################
+ADD_SUBMENU_ITEM "menu_options" "Set IP Address" "set_ip_address"
+ADD_SUBMENU_ITEM "menu_options" "Set Count" "set_count"
+ADD_SUBMENU_ITEM "menu_options" "Set Timeout" "set_timeout"
+ADD_SUBMENU_ITEM "menu_options" "Set Intervall" "set_intervall"
+ADD_SUBMENU_ITEM "menu_options" "Confirm" "go_back"
+
+
+
+###################
+# start display
+###################
+setup_payload
+initialize_menu
+ALERT "\n ><))°< \n by sei \n\n v1.0_recon" 20
+START_MENU
+
+
+
+###################
+# start payload
+###################
+START_MENU
